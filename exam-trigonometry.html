@@ -20,17 +20,13 @@
     <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
 
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-touch-callout: none !important; -webkit-user-select: none !important; -moz-user-select: none !important; -ms-user-select: none !important; user-select: none !important; -webkit-user-drag: none !important; }
 
         body {
             font-family: 'Segoe UI', Roboto, sans-serif;
             background: #f0f4f8;
             color: #1a2a3f;
             padding: 20px;
-            -webkit-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
-            user-select: none;
         }
 
         .container {
@@ -45,7 +41,7 @@
             overflow: hidden;
             transition: filter 0.25s ease;
         }
-        body.blurred .container { filter: blur(15px); }
+        body.blurred .container { filter: blur(15px); pointer-events: none; }
 
         .header {
             text-align: center;
@@ -55,6 +51,23 @@
         }
         .header h1 { font-size: 1.8rem; color: #1a2a3f; margin-bottom: 8px; }
         .header p { color: #5a7a94; font-size: 0.95rem; }
+
+        /* Блок предупреждения */
+        .warning-box {
+            background: #fef2f2;
+            border: 2px dashed #ef4444;
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            color: #991b1b;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .warning-box .warn-icon { font-size: 1.8rem; }
+        .warning-box strong { font-weight: 700; }
 
         .timer-box {
             display: flex;
@@ -118,10 +131,6 @@
             cursor: not-allowed;
             opacity: 0.85;
         }
-        .tab-btn:disabled:hover:not(.active) {
-            border-color: #e2e8f0;
-            color: #5a7a94;
-        }
 
         .tasks-locked .variant-content,
         .tasks-locked .extra-block {
@@ -157,25 +166,92 @@
         .variant-content.active { display: block; animation: fadeIn 0.3s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-        .task-item {
-            margin-bottom: 24px;
-            padding: 16px 20px;
-            background: #f8fafc;
-            border-radius: 16px;
+        /* Пошаговые задания */
+        .step-task {
+            display: none;
+            position: relative;
+            padding: 30px 20px;
             border: 1px solid #e2e8f0;
-            border-left: 4px solid #1abc9c;
-            page-break-inside: avoid;
+            border-radius: 16px;
+            background: #f8fafc;
+            margin-bottom: 20px;
+            min-height: 250px;
+            text-align: left;
         }
-        .task-text {
-            font-size: 1.05rem;
-            line-height: 1.6;
+        .step-task.active {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
         }
-        .task-num {
-            font-weight: 700;
-            color: #1abc9c;
-            margin-right: 8px;
+        
+        .watermark {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 3rem;
+            font-weight: 900;
+            color: rgba(26, 188, 156, 0.08);
+            pointer-events: none;
+            white-space: nowrap;
+            z-index: 10;
+            user-select: none;
         }
 
+        .task-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1abc9c;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+        
+        .task-instruction {
+            font-size: 1.05rem;
+            color: #1a2a3f;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+
+        .task-content {
+            font-size: 1.3rem;
+            line-height: 1.8;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .btn-nav {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-prev { background: #e2e8f0; color: #475569; }
+        .btn-next { background: #1abc9c; color: white; }
+        .btn-prev:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-next:hover { background: #16a085; transform: translateY(-2px); }
+
+        .step-indicator {
+            text-align: center;
+            margin-top: 15px;
+            color: #5a7a94;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        /* Блок доп. заданий */
         .extra-block {
             margin-top: 30px;
             border: 2px solid #f59e0b;
@@ -191,7 +267,6 @@
             background: #fef3c7;
             cursor: pointer;
             transition: background 0.2s;
-            user-select: none;
         }
         .extra-header:hover { background: #fde68a; }
         .extra-header-left {
@@ -223,7 +298,8 @@
         .extra-block.open .extra-toggle {
             transform: rotate(180deg);
         }
-        /* Прокрутка доп. заданий */
+        
+        /* Внутренняя прокрутка доп. заданий */
         .extra-body {
             max-height: 0;
             overflow: hidden;
@@ -231,10 +307,11 @@
             padding: 0 20px;
         }
         .extra-block.open .extra-body {
-            max-height: 70vh;
+            max-height: 50vh; /* Ограничиваем высоту, чтобы не уходило за экран */
             overflow-y: auto;
             padding: 20px;
         }
+        /* Стилизация скроллбара для доп. заданий */
         .extra-body::-webkit-scrollbar { width: 8px; }
         .extra-body::-webkit-scrollbar-track { background: #fef3c7; border-radius: 4px; }
         .extra-body::-webkit-scrollbar-thumb { background: #f59e0b; border-radius: 4px; }
@@ -252,10 +329,15 @@
         .extra-block .task-item {
             border-left-color: #f59e0b;
             background: #fffdf5;
+            padding: 16px 20px;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 16px;
         }
-        .extra-block .task-num { color: #d97706; }
+        .extra-block .task-num { color: #d97706; font-weight: 700; margin-right: 8px; }
+        .extra-block .task-text { font-size: 1.05rem; line-height: 1.6; }
 
-        /* Оверлей "Время вышло" */
+        /* Оверлеи */
         .time-over-overlay {
             display: none;
             position: fixed;
@@ -263,19 +345,12 @@
             z-index: 9999;
             background: rgba(26, 42, 63, 0.55);
             backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
             align-items: center;
             justify-content: center;
             padding: 20px;
         }
-        .time-over-overlay.show {
-            display: flex;
-            animation: overlayFadeIn 0.5s ease;
-        }
-        @keyframes overlayFadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
+        .time-over-overlay.show { display: flex; animation: overlayFadeIn 0.5s ease; }
+        @keyframes overlayFadeIn { from { opacity: 0; } to { opacity: 1; } }
         .time-over-card {
             background: white;
             border-radius: 24px;
@@ -286,70 +361,12 @@
             max-width: 90vw;
             animation: cardPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        @keyframes cardPop {
-            from { transform: scale(0.7); opacity: 0; }
-            to { transform: scale(1); opacity: 1; }
-        }
-        .time-over-icon {
-            font-size: 4rem;
-            margin-bottom: 16px;
-            animation: pulse 1.5s ease-in-out infinite;
-        }
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.1); }
-        }
-        .time-over-title {
-            font-size: 2.4rem;
-            font-weight: 800;
-            color: #ef4444;
-            margin-bottom: 12px;
-            letter-spacing: 1px;
-        }
-        .time-over-subtitle {
-            font-size: 1.05rem;
-            color: #5a7a94;
-            line-height: 1.6;
-        }
+        @keyframes cardPop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .time-over-icon { font-size: 4rem; margin-bottom: 16px; animation: pulse 1.5s ease-in-out infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        .time-over-title { font-size: 2.4rem; font-weight: 800; color: #ef4444; margin-bottom: 12px; letter-spacing: 1px; }
+        .time-over-subtitle { font-size: 1.05rem; color: #5a7a94; line-height: 1.6; }
 
-        /* ===== АНТИ-СПИСЫВАНИЕ ===== */
-        #examContent.exam-blurred {
-            filter: blur(12px);
-            pointer-events: none;
-            user-select: none;
-            transition: filter 0.25s ease;
-        }
-        #cheatOverlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            z-index: 10000;
-            background: rgba(26, 42, 63, 0.35);
-            backdrop-filter: blur(2px);
-            -webkit-backdrop-filter: blur(2px);
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-        #cheatOverlay.show { display: flex; animation: overlayFadeIn 0.3s ease; }
-        .cheat-card {
-            background: #fff;
-            border-radius: 24px;
-            padding: 36px 44px;
-            text-align: center;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.35);
-            border-top: 6px solid #ef4444;
-            max-width: 90vw;
-            animation: cardPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        .cheat-icon { font-size: 3.5rem; margin-bottom: 12px; animation: pulse 1.2s ease-in-out infinite; }
-        .cheat-title { font-size: 1.8rem; font-weight: 800; color: #ef4444; margin-bottom: 10px; letter-spacing: 0.5px; }
-        .cheat-text { font-size: 1rem; color: #5a7a94; line-height: 1.6; }
-        .cheat-count { display: inline-block; margin-top: 14px; padding: 6px 18px; background: #ef4444; color: #fff; border-radius: 20px; font-weight: 700; font-size: 0.95rem; }
-        .cheat-final .cheat-title { color: #b91c1c; }
-        .cheat-final .cheat-icon { animation: none; }
-
-        /* Экран "Зачёт завершён" */
         #closedScreen {
             display: none;
             position: fixed;
@@ -392,10 +409,12 @@
             .container { padding: 18px; }
             .header h1 { font-size: 1.4rem; }
             .timer-box { flex-direction: column; gap: 10px; text-align: center; }
-            .time-over-card, .cheat-card, .closed-card { padding: 28px 22px; }
+            .time-over-card, .closed-card { padding: 28px 22px; }
             .time-over-title { font-size: 1.8rem; }
-            .cheat-title { font-size: 1.4rem; }
             .closed-title { font-size: 1.5rem; }
+            .task-content { font-size: 1.1rem; }
+            .step-task { min-height: 200px; padding: 20px 10px; }
+            .warning-box { font-size: 0.85rem; padding: 12px 14px; }
         }
 
         @media print { body { display: none; } }
@@ -408,6 +427,11 @@
         <div class="header">
             <h1>Зачёт по тригонометрии</h1>
             <p>Темы: Основные тождества, формулы приведения, двойной угол, сложение углов, значения I четверти</p>
+        </div>
+
+        <div class="warning-box" id="warningBox">
+            <div class="warn-icon">⚠️</div>
+            <div><strong>Внимание! Строгий режим.</strong><br>После нажатия кнопки «Начать зачёт» <strong>любая попытка свернуть браузер, переключиться на другое приложение, открыть новую вкладку или сделать скриншот приведет к мгновенному завершению работы</strong>. Отвечайте только своими силами и не покидайте эту страницу!</div>
         </div>
 
         <div class="timer-box">
@@ -435,97 +459,182 @@
 
         <!-- ВАРИАНТ 1 -->
         <div id="variant-1" class="variant-content active">
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">1.</span> <strong>Упростите выражение:</strong> \(\frac{\sin(\pi - \alpha) \cdot \cos(2\pi - \alpha)}{\tg(\pi + \alpha) \cdot \cos(\frac{\pi}{2} + \alpha)}\)</div>
+            <div class="step-task active" data-step="1">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 1</div>
+                <div class="task-instruction">Упростите выражение (используйте формулы приведения):</div>
+                <div class="task-content"><p>\(\frac{\sin(\pi - \alpha) \cdot \cos(2\pi - \alpha)}{\tg(\pi + \alpha) \cdot \cos(\frac{\pi}{2} + \alpha)}\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">2.</span> <strong>Вычислите:</strong> \(\sin 75^\circ\)</div>
+            <div class="step-task" data-step="2">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 2</div>
+                <div class="task-instruction">Вычислите (используйте формулы сложения):</div>
+                <div class="task-content"><p>\(\sin 75^\circ\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">3.</span> <strong>Докажите тождество:</strong> \(\frac{1 - \cos 2\alpha}{\sin 2\alpha} = \tg \alpha\)</div>
+            <div class="step-task" data-step="3">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 3</div>
+                <div class="task-instruction">Докажите тождество:</div>
+                <div class="task-content"><p>\(\frac{1 - \cos 2\alpha}{\sin 2\alpha} = \tg \alpha\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">4.</span> <strong>Найдите остальные тригонометрические функции угла:</strong> \(\sin \alpha\), \(\tg \alpha\), \(\ctg \alpha\), если \(\cos \alpha = -\frac{3}{5}\) и \(\alpha \in (\frac{\pi}{2}; \pi)\)</div>
+            <div class="step-task" data-step="4">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 4</div>
+                <div class="task-instruction">Найдите остальные тригонометрические функции угла:</div>
+                <div class="task-content"><p>\(\sin \alpha\), \(\tg \alpha\), \(\ctg \alpha\), если \(\cos \alpha = -\frac{3}{5}\) и \(\alpha \in (\frac{\pi}{2}; \pi)\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">5.</span> <strong>Упростите выражение:</strong> \(\frac{\sin(\alpha+\beta) + \sin(\alpha-\beta)}{\sin \alpha}\)</div>
+            <div class="step-task" data-step="5">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 5</div>
+                <div class="task-instruction">Упростите выражение:</div>
+                <div class="task-content"><p>\(\frac{\sin(\alpha+\beta) + \sin(\alpha-\beta)}{\sin \alpha}\)</p></div>
             </div>
+            <div class="nav-buttons"><button class="btn-nav btn-prev" onclick="prevStep()" disabled>← Назад</button><button class="btn-nav btn-next" onclick="nextStep()">Следующее задание →</button></div>
+            <div class="step-indicator">Задание 1 из 5</div>
         </div>
 
         <!-- ВАРИАНТ 2 -->
         <div id="variant-2" class="variant-content">
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">1.</span> <strong>Упростите выражение:</strong> \(\frac{\cos(\frac{\pi}{2} - \alpha) \cdot \tg(\pi - \alpha)}{\sin(\frac{3\pi}{2} + \alpha) \cdot \cos(-\alpha)}\)</div>
+            <div class="step-task active" data-step="1">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 1</div>
+                <div class="task-instruction">Упростите выражение:</div>
+                <div class="task-content"><p>\(\frac{\cos(\frac{\pi}{2} - \alpha) \cdot \tg(\pi - \alpha)}{\sin(\frac{3\pi}{2} + \alpha) \cdot \cos(-\alpha)}\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">2.</span> <strong>Вычислите:</strong> \(\cos 15^\circ\)</div>
+            <div class="step-task" data-step="2">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 2</div>
+                <div class="task-instruction">Вычислите:</div>
+                <div class="task-content"><p>\(\cos 15^\circ\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">3.</span> <strong>Докажите тождество:</strong> \(\frac{2\tg \alpha}{1 + \tg^2 \alpha} = \sin 2\alpha\)</div>
+            <div class="step-task" data-step="3">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 3</div>
+                <div class="task-instruction">Докажите тождество:</div>
+                <div class="task-content"><p>\(\frac{2\tg \alpha}{1 + \tg^2 \alpha} = \sin 2\alpha\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">4.</span> <strong>Найдите остальные тригонометрические функции угла:</strong> \(\cos \alpha\), \(\tg \alpha\), \(\ctg \alpha\), если \(\sin \alpha = -\frac{5}{13}\) и \(\alpha \in (\pi; \frac{3\pi}{2})\)</div>
+            <div class="step-task" data-step="4">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 4</div>
+                <div class="task-instruction">Найдите остальные тригонометрические функции угла:</div>
+                <div class="task-content"><p>\(\cos \alpha\), \(\tg \alpha\), \(\ctg \alpha\), если \(\sin \alpha = -\frac{5}{13}\) и \(\alpha \in (\pi; \frac{3\pi}{2})\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">5.</span> <strong>Упростите выражение:</strong> \(\frac{\cos(\alpha+\beta) - \cos(\alpha-\beta)}{\cos \alpha}\)</div>
+            <div class="step-task" data-step="5">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 5</div>
+                <div class="task-instruction">Упростите выражение:</div>
+                <div class="task-content"><p>\(\frac{\cos(\alpha+\beta) - \cos(\alpha-\beta)}{\cos \alpha}\)</p></div>
             </div>
+            <div class="nav-buttons"><button class="btn-nav btn-prev" onclick="prevStep()" disabled>← Назад</button><button class="btn-nav btn-next" onclick="nextStep()">Следующее задание →</button></div>
+            <div class="step-indicator">Задание 1 из 5</div>
         </div>
 
         <!-- ВАРИАНТ 3 -->
         <div id="variant-3" class="variant-content">
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">1.</span> <strong>Упростите выражение:</strong> \(\frac{\sin(2\pi - \alpha) \cdot \tg(\frac{\pi}{2} + \alpha)}{\cos(\pi - \alpha) \cdot \sin(\frac{\pi}{2} - \alpha)}\)</div>
+            <div class="step-task active" data-step="1">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 1</div>
+                <div class="task-instruction">Упростите выражение:</div>
+                <div class="task-content"><p>\(\frac{\sin(2\pi - \alpha) \cdot \tg(\frac{\pi}{2} + \alpha)}{\cos(\pi - \alpha) \cdot \sin(\frac{\pi}{2} - \alpha)}\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">2.</span> <strong>Вычислите:</strong> \(\sin 105^\circ\)</div>
+            <div class="step-task" data-step="2">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 2</div>
+                <div class="task-instruction">Вычислите:</div>
+                <div class="task-content"><p>\(\sin 105^\circ\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">3.</span> <strong>Докажите тождество:</strong> \(\frac{\sin 2\alpha}{1 + \cos 2\alpha} = \tg \alpha\)</div>
+            <div class="step-task" data-step="3">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 3</div>
+                <div class="task-instruction">Докажите тождество:</div>
+                <div class="task-content"><p>\(\frac{\sin 2\alpha}{1 + \cos 2\alpha} = \tg \alpha\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">4.</span> <strong>Найдите остальные тригонометрические функции угла:</strong> \(\sin \alpha\), \(\cos \alpha\), \(\ctg \alpha\), если \(\tg \alpha = -\frac{4}{3}\) и \(\alpha \in (\frac{\pi}{2}; \pi)\)</div>
+            <div class="step-task" data-step="4">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 4</div>
+                <div class="task-instruction">Найдите остальные тригонометрические функции угла:</div>
+                <div class="task-content"><p>\(\sin \alpha\), \(\cos \alpha\), \(\ctg \alpha\), если \(\tg \alpha = -\frac{4}{3}\) и \(\alpha \in (\frac{\pi}{2}; \pi)\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">5.</span> <strong>Упростите выражение:</strong> \(\frac{\sin(\alpha+\beta) - \sin(\alpha-\beta)}{\cos \alpha}\)</div>
+            <div class="step-task" data-step="5">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 5</div>
+                <div class="task-instruction">Упростите выражение:</div>
+                <div class="task-content"><p>\(\frac{\sin(\alpha+\beta) - \sin(\alpha-\beta)}{\cos \alpha}\)</p></div>
             </div>
+            <div class="nav-buttons"><button class="btn-nav btn-prev" onclick="prevStep()" disabled>← Назад</button><button class="btn-nav btn-next" onclick="nextStep()">Следующее задание →</button></div>
+            <div class="step-indicator">Задание 1 из 5</div>
         </div>
 
         <!-- ВАРИАНТ 4 -->
         <div id="variant-4" class="variant-content">
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">1.</span> <strong>Упростите выражение:</strong> \(\frac{\cos(\frac{3\pi}{2} - \alpha) \cdot \tg(\pi + \alpha)}{\sin(\pi - \alpha) \cdot \cos(2\pi + \alpha)}\)</div>
+            <div class="step-task active" data-step="1">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 1</div>
+                <div class="task-instruction">Упростите выражение:</div>
+                <div class="task-content"><p>\(\frac{\cos(\frac{3\pi}{2} - \alpha) \cdot \tg(\pi + \alpha)}{\sin(\pi - \alpha) \cdot \cos(2\pi + \alpha)}\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">2.</span> <strong>Вычислите:</strong> \(\cos 105^\circ\)</div>
+            <div class="step-task" data-step="2">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 2</div>
+                <div class="task-instruction">Вычислите:</div>
+                <div class="task-content"><p>\(\cos 105^\circ\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">3.</span> <strong>Докажите тождество:</strong> \(\frac{1 + \sin 2\alpha}{(\sin \alpha + \cos \alpha)^2} = 1\)</div>
+            <div class="step-task" data-step="3">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 3</div>
+                <div class="task-instruction">Докажите тождество:</div>
+                <div class="task-content"><p>\(\frac{1 + \sin 2\alpha}{(\sin \alpha + \cos \alpha)^2} = 1\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">4.</span> <strong>Найдите остальные тригонометрические функции угла:</strong> \(\sin \alpha\), \(\cos \alpha\), \(\tg \alpha\), если \(\ctg \alpha = \frac{12}{5}\) и \(\alpha \in (\pi; \frac{3\pi}{2})\)</div>
+            <div class="step-task" data-step="4">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 4</div>
+                <div class="task-instruction">Найдите остальные тригонометрические функции угла:</div>
+                <div class="task-content"><p>\(\sin \alpha\), \(\cos \alpha\), \(\tg \alpha\), если \(\ctg \alpha = \frac{12}{5}\) и \(\alpha \in (\pi; \frac{3\pi}{2})\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">5.</span> <strong>Упростите выражение:</strong> \(\frac{\cos(\alpha+\beta) + \cos(\alpha-\beta)}{\cos \beta}\)</div>
+            <div class="step-task" data-step="5">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 5</div>
+                <div class="task-instruction">Упростите выражение:</div>
+                <div class="task-content"><p>\(\frac{\cos(\alpha+\beta) + \cos(\alpha-\beta)}{\cos \beta}\)</p></div>
             </div>
+            <div class="nav-buttons"><button class="btn-nav btn-prev" onclick="prevStep()" disabled>← Назад</button><button class="btn-nav btn-next" onclick="nextStep()">Следующее задание →</button></div>
+            <div class="step-indicator">Задание 1 из 5</div>
         </div>
 
         <!-- ВАРИАНТ 5 -->
         <div id="variant-5" class="variant-content">
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">1.</span> <strong>Упростите выражение:</strong> \(\frac{\tg(\frac{\pi}{2} - \alpha) \cdot \sin(\pi + \alpha)}{\cos(2\pi - \alpha) \cdot \tg(\pi - \alpha)}\)</div>
+            <div class="step-task active" data-step="1">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 1</div>
+                <div class="task-instruction">Упростите выражение:</div>
+                <div class="task-content"><p>\(\frac{\tg(\frac{\pi}{2} - \alpha) \cdot \sin(\pi + \alpha)}{\cos(2\pi - \alpha) \cdot \tg(\pi - \alpha)}\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">2.</span> <strong>Вычислите:</strong> \(\sin 15^\circ\)</div>
+            <div class="step-task" data-step="2">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 2</div>
+                <div class="task-instruction">Вычислите:</div>
+                <div class="task-content"><p>\(\sin 15^\circ\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">3.</span> <strong>Докажите тождество:</strong> \(\frac{\sin 4\alpha}{1 + \cos 4\alpha} = \tg 2\alpha\)</div>
+            <div class="step-task" data-step="3">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 3</div>
+                <div class="task-instruction">Докажите тождество:</div>
+                <div class="task-content"><p>\(\frac{\sin 4\alpha}{1 + \cos 4\alpha} = \tg 2\alpha\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">4.</span> <strong>Найдите остальные тригонометрические функции угла:</strong> \(\sin \alpha\), \(\tg \alpha\), \(\ctg \alpha\), если \(\cos \alpha = -\frac{8}{17}\) и \(\alpha \in (\pi; \frac{3\pi}{2})\)</div>
+            <div class="step-task" data-step="4">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 4</div>
+                <div class="task-instruction">Найдите остальные тригонометрические функции угла:</div>
+                <div class="task-content"><p>\(\sin \alpha\), \(\tg \alpha\), \(\ctg \alpha\), если \(\cos \alpha = -\frac{8}{17}\) и \(\alpha \in (\pi; \frac{3\pi}{2})\)</p></div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">5.</span> <strong>Упростите выражение:</strong> \(\frac{\sin(\alpha+\beta) + \sin(\alpha-\beta)}{\cos \beta}\)</div>
+            <div class="step-task" data-step="5">
+                <div class="watermark">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 5</div>
+                <div class="task-instruction">Упростите выражение:</div>
+                <div class="task-content"><p>\(\frac{\sin(\alpha+\beta) + \sin(\alpha-\beta)}{\cos \beta}\)</p></div>
             </div>
+            <div class="nav-buttons"><button class="btn-nav btn-prev" onclick="prevStep()" disabled>← Назад</button><button class="btn-nav btn-next" onclick="nextStep()">Следующее задание →</button></div>
+            <div class="step-indicator">Задание 1 из 5</div>
         </div>
 
         <!-- ДОПОЛНИТЕЛЬНЫЕ ЗАДАНИЯ -->
@@ -573,12 +682,11 @@
 </div>
 
 <!-- Оверлей "Попытка списывания" -->
-<div id="cheatOverlay">
-    <div class="cheat-card" id="cheatCard">
-        <div class="cheat-icon">🚫</div>
-        <div class="cheat-title">Попытка списывания</div>
-        <div class="cheat-text">Задания скрыты. Вернитесь на страницу зачёта,<br>чтобы продолжить работу.</div>
-        <div class="cheat-count" id="cheatCount">Попыток: 1 из 3</div>
+<div class="time-over-overlay" id="focusLostOverlay">
+    <div class="time-over-card">
+        <div class="time-over-icon">🚫</div>
+        <div class="time-over-title">Работа прервана</div>
+        <div class="time-over-subtitle">Зафиксировано переключение на другое приложение, выход из браузера или попытка скриншота.<br>Зачёт завершён автоматически.</div>
     </div>
 </div>
 
@@ -593,7 +701,6 @@
 </div>
 
 <script>
-    // ===== ХЕЛПЕР: выполнить, когда DOM готов =====
     function _runWhenReady(fn) {
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', fn);
@@ -602,9 +709,9 @@
         }
     }
 
-    // ===== ПЕРСИСТЕНТНОЕ СОСТОЯНИЕ ЗАЧЁТА =====
     const EXAM_STATE_KEY = 'trig_exam_state_v1';
     const EXAM_CLOSED_KEY = 'trig_exam_closed';
+    const EXAM_DURATION = 30 * 60;
 
     function loadExamState() {
         try {
@@ -622,15 +729,12 @@
     const _saved = loadExamState();
     const _closed = localStorage.getItem(EXAM_CLOSED_KEY) === '1';
 
-    let timeLeft = _saved && typeof _saved.timeLeft === 'number' ? _saved.timeLeft : 30 * 60;
+    let timeLeft = _saved && typeof _saved.timeLeft === 'number' ? _saved.timeLeft : EXAM_DURATION;
     let timerInterval = null;
     let isRunning = !!(_saved && _saved.isRunning);
     let currentVariant = (_saved && _saved.currentVariant) || 1;
     let examFinished = !!(_saved && _saved.examFinished);
-    let attempts = (_saved && _saved.attempts) || 0;
     let startedAt = (_saved && _saved.startedAt) || null;
-    let isBlurred = false;
-    const MAX_ATTEMPTS = 3;
 
     function formatTime(seconds) {
         let m = Math.floor(seconds / 60);
@@ -644,20 +748,16 @@
             examFinished: examFinished,
             timeLeft: timeLeft,
             currentVariant: currentVariant,
-            attempts: attempts,
             startedAt: startedAt
         });
     }
 
-    // ===== ЭКРАН "ЗАЧЁТ ЗАВЕРШЁН" =====
     function showClosedScreen() {
         const el = document.getElementById('closedScreen');
         if (el) el.classList.add('show');
-        // Не блокируем pointer-events у body — иначе кнопка сброса не кликается.
     }
 
     function resetForNewStudent() {
-        // Модальное окно вместо prompt() (он может быть заблокирован)
         const modal = document.createElement('div');
         modal.id = 'resetModal';
         modal.style.cssText = `
@@ -710,24 +810,21 @@
     }
     window.resetForNewStudent = resetForNewStudent;
 
-    // Если зачёт уже закрыт — показываем экран сразу
     if (_closed) {
         _runWhenReady(showClosedScreen);
     }
 
-    // ===== ТАЙМЕР =====
     function startTimer() {
         if (isRunning || examFinished) return;
         isRunning = true;
         startedAt = Date.now();
 
-        const container = document.getElementById('mainContainer');
-        container.classList.remove('tasks-locked');
-
+        document.getElementById('mainContainer').classList.remove('tasks-locked');
         document.querySelectorAll('.tab-btn').forEach(btn => btn.disabled = true);
 
-        document.getElementById('startBtn').disabled = true;
-        document.getElementById('startBtn').textContent = 'Зачёт идёт...';
+        const startBtn = document.getElementById('startBtn');
+        startBtn.disabled = true;
+        startBtn.textContent = 'Зачёт идёт...';
 
         const timerEl = document.getElementById('timer');
         timerEl.textContent = formatTime(timeLeft);
@@ -738,13 +835,12 @@
             timerEl.textContent = formatTime(timeLeft);
 
             if (timeLeft % 5 === 0) persistState();
-
             if (timeLeft <= 5 * 60) timerEl.classList.add('danger');
 
             if (timeLeft <= 0) {
                 clearInterval(timerInterval);
                 timerEl.textContent = "00:00";
-                document.getElementById('startBtn').textContent = 'Время вышло!';
+                startBtn.textContent = 'Время вышло!';
                 endExam();
             }
         }, 1000);
@@ -758,14 +854,9 @@
         localStorage.setItem(EXAM_CLOSED_KEY, '1');
         clearExamState();
 
-        const cheatOverlay = document.getElementById('cheatOverlay');
-        if (cheatOverlay) cheatOverlay.classList.remove('show');
-        const examContent = document.getElementById('examContent');
-        if (examContent) examContent.classList.remove('exam-blurred');
-
         document.body.classList.add('blurred');
 
-        const overlay = document.getElementById('timeOverOverlay');
+        const overlay = document.getElementById('focusLostOverlay');
         overlay.classList.add('show');
         overlay.style.pointerEvents = 'auto';
 
@@ -779,12 +870,13 @@
 
         document.querySelectorAll('.variant-content').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-
         document.getElementById('variant-' + num).classList.add('active');
         document.querySelectorAll('.tab-btn')[num - 1].classList.add('active');
 
         const chosen = document.getElementById('chosenVariant');
         if (chosen) chosen.textContent = 'Выбран: Вариант ' + num;
+        
+        resetStepsForVariant(num);
         persistState();
     }
 
@@ -793,94 +885,125 @@
         document.getElementById('extraBlock').classList.toggle('open');
     }
 
-    document.addEventListener('contextmenu', function(e) {
-        e.preventDefault();
-        alert('Контекстное меню отключено!');
-    });
+    // === ЛОГИКА ПОШАГОВОГО ВЫПОЛНЕНИЯ ===
+    function resetStepsForVariant(variantId) {
+        const container = document.getElementById('variant-' + variantId);
+        if (!container) return;
+        
+        const tasks = container.querySelectorAll('.step-task');
+        tasks.forEach((t, i) => t.classList.toggle('active', i === 0));
+        
+        const prevBtn = container.querySelector('.btn-prev');
+        const nextBtn = container.querySelector('.btn-next');
+        const indicator = container.querySelector('.step-indicator');
+        
+        if (prevBtn) prevBtn.disabled = true;
+        if (nextBtn) nextBtn.disabled = false;
+        if (nextBtn) nextBtn.textContent = tasks.length > 1 ? 'Следующее задание →' : 'Это последнее задание';
+        if (nextBtn) nextBtn.onclick = nextStep;
+        if (indicator) indicator.textContent = 'Задание 1 из ' + tasks.length;
+    }
 
+    function nextStep() {
+        const container = document.querySelector('.variant-content.active');
+        if (!container) return;
+
+        const tasks = container.querySelectorAll('.step-task');
+        const currentIndex = Array.from(tasks).findIndex(t => t.classList.contains('active'));
+        
+        if (currentIndex < tasks.length - 1) {
+            tasks[currentIndex].classList.remove('active');
+            tasks[currentIndex + 1].classList.add('active');
+            
+            const prevBtn = container.querySelector('.btn-prev');
+            const indicator = container.querySelector('.step-indicator');
+            const nextBtn = container.querySelector('.btn-next');
+            
+            if (prevBtn) prevBtn.disabled = false;
+            if (indicator) indicator.textContent = 'Задание ' + (currentIndex + 2) + ' из ' + tasks.length;
+            
+            if (currentIndex + 1 === tasks.length - 1) {
+                if (nextBtn) {
+                    nextBtn.disabled = true;
+                    nextBtn.textContent = 'Это последнее задание';
+                }
+            }
+        }
+    }
+
+    function prevStep() {
+        const container = document.querySelector('.variant-content.active');
+        if (!container) return;
+
+        const tasks = container.querySelectorAll('.step-task');
+        const currentIndex = Array.from(tasks).findIndex(t => t.classList.contains('active'));
+        
+        if (currentIndex > 0) {
+            tasks[currentIndex].classList.remove('active');
+            tasks[currentIndex - 1].classList.add('active');
+            
+            const prevBtn = container.querySelector('.btn-prev');
+            const nextBtn = container.querySelector('.btn-next');
+            const indicator = container.querySelector('.step-indicator');
+            
+            if (currentIndex - 1 === 0 && prevBtn) prevBtn.disabled = true;
+            if (nextBtn) {
+                nextBtn.disabled = false;
+                nextBtn.textContent = 'Следующее задание →';
+            }
+            if (indicator) indicator.textContent = 'Задание ' + currentIndex + ' из ' + tasks.length;
+        }
+    }
+
+    // Блокируем контекстное меню и копирование
+    document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
     document.addEventListener('copy', function(e) { e.preventDefault(); });
     document.addEventListener('cut', function(e) { e.preventDefault(); });
-    document.addEventListener('selectstart', function(e) { e.preventDefault(); });
 
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'F12' || e.keyCode === 123) {
-            e.preventDefault();
-            return false;
-        }
-        if (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C' || e.keyCode === 73 || e.keyCode === 74 || e.keyCode === 67)) {
-            e.preventDefault();
-            return false;
-        }
-        if (e.ctrlKey && (e.key === 'U' || e.key === 'S' || e.key === 'P' || e.key === 'C' || e.key === 'A' || e.keyCode === 85 || e.keyCode === 83 || e.keyCode === 80 || e.keyCode === 67 || e.keyCode === 65)) {
-            e.preventDefault();
-            return false;
-        }
-        if (e.key === 'PrintScreen' || e.keyCode === 44) {
-            e.preventDefault();
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText('').then(() => {
-                    alert('Скриншоты запрещены! Буфер обмена очищен.');
-                });
-            } else {
-                alert('Скриншоты запрещены!');
-            }
-            return false;
-        }
-    });
-
-    // ===== АНТИ-СПИСЫВАНИЕ =====
+    // === ЖЕСТКАЯ ЗАЩИТА ===
     (function () {
-        var overlay = document.getElementById('cheatOverlay');
-        var content = document.getElementById('examContent');
-        var countEl = document.getElementById('cheatCount');
-        var cardEl  = document.getElementById('cheatCard');
+        let focusLost = false;
+        let initialWidth = window.innerWidth;
+        let initialHeight = window.innerHeight;
 
-        function showCheatOverlay() {
+        function handleFocusLoss() {
             if (examFinished || !isRunning) return;
-
-            if (!isBlurred) {
-                attempts++;
-                isBlurred = true;
-                countEl.textContent = 'Попыток: ' + attempts + ' из ' + MAX_ATTEMPTS;
-                persistState();
-            }
-            content.classList.add('exam-blurred');
-            overlay.classList.add('show');
-
-            if (attempts >= MAX_ATTEMPTS) {
-                cardEl.querySelector('.cheat-title').textContent = 'Зачёт прерван';
-                cardEl.querySelector('.cheat-text').innerHTML =
-                    'Превышено число попыток списывания.<br>Работа завершена. Сдайте её преподавателю.';
-                countEl.style.background = '#b91c1c';
-                countEl.textContent = 'Попыток: ' + attempts + ' из ' + MAX_ATTEMPTS;
-                cardEl.classList.add('cheat-final');
-                endExam();
-            }
+            if (focusLost) return;
+            focusLost = true;
+            endExam();
         }
 
-        function hideCheatOverlay() {
-            if (examFinished || !isRunning) return;
-            isBlurred = false;
-            content.classList.remove('exam-blurred');
-            overlay.classList.remove('show');
-        }
-
-        window.addEventListener('blur', showCheatOverlay);
-        window.addEventListener('focus', hideCheatOverlay);
-
+        window.addEventListener('blur', handleFocusLoss);
         document.addEventListener('visibilitychange', function () {
-            if (document.hidden) showCheatOverlay();
-            else hideCheatOverlay();
+            if (document.hidden) handleFocusLoss();
         });
 
-        window.addEventListener('pagehide', showCheatOverlay);
+        // Детектор клавиш (PrintScreen, Win, Alt+Tab, F12, Ctrl+Shift+Esc)
+        window.addEventListener('keydown', function(e) {
+            if (!isRunning || examFinished) return;
+            if (
+                e.key === 'PrintScreen' || e.key === 'Meta' || 
+                (e.altKey && e.key === 'Tab') || 
+                (e.ctrlKey && e.shiftKey && e.key === 'Escape') ||
+                e.key === 'F12'
+            ) {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText('Скриншоты запрещены!');
+                }
+                handleFocusLoss();
+            }
+        });
 
-        overlay.addEventListener('click', function (e) { e.stopPropagation(); });
-
-        if (attempts > 0) countEl.textContent = 'Попыток: ' + attempts + ' из ' + MAX_ATTEMPTS;
+        // Детектор изменения размера окна (сплит-скрин)
+        window.addEventListener('resize', function() {
+            if (!isRunning || examFinished) return;
+            let widthDiff = Math.abs(window.innerWidth - initialWidth) / initialWidth;
+            let heightDiff = Math.abs(window.innerHeight - initialHeight) / initialHeight;
+            if (widthDiff > 0.3 || heightDiff > 0.3) handleFocusLoss();
+        });
     })();
 
-    // ===== ВОССТАНОВЛЕНИЕ ПОСЛЕ ОБНОВЛЕНИЯ =====
+    // === ВОССТАНОВЛЕНИЕ ПОСЛЕ ОБНОВЛЕНИЯ ===
     (function restoreExamState() {
         if (_closed) return;
         if (!_saved) return;
@@ -896,8 +1019,8 @@
 
         if (_saved.isRunning) {
             const elapsed = _saved.startedAt ? Math.floor((Date.now() - _saved.startedAt) / 1000) : 0;
-            const totalUsed = (30 * 60) - _saved.timeLeft + elapsed;
-            let remaining = Math.max(0, 30 * 60 - totalUsed);
+            const totalUsed = EXAM_DURATION - _saved.timeLeft + elapsed;
+            let remaining = Math.max(0, EXAM_DURATION - totalUsed);
 
             if (remaining <= 0) {
                 timeLeft = 0;
