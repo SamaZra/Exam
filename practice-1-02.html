@@ -46,7 +46,7 @@
             overflow: hidden;
             transition: filter 0.25s ease;
         }
-        body.blurred .container { filter: blur(15px); }
+        body.blurred .container { filter: blur(15px); pointer-events: none; }
 
         .header {
             text-align: center;
@@ -170,24 +170,111 @@
         .variant-content.active { display: block; animation: fadeIn 0.3s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-        .task-item {
-            margin-bottom: 24px;
-            padding: 16px 20px;
-            background: #f8fafc;
-            border-radius: 16px;
+        /* Пошаговые задания */
+        .step-task {
+            display: none;
+            position: relative;
+            padding: 30px 20px;
             border: 1px solid #e2e8f0;
-            border-left: 4px solid #1abc9c;
-            page-break-inside: avoid;
+            border-radius: 16px;
+            background: #f8fafc;
+            margin-bottom: 20px;
+            min-height: 250px;
+            text-align: left; 
         }
-        .task-text {
-            font-size: 1.05rem;
-            line-height: 1.6;
+        .step-task.active {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
         }
-        .task-num {
+        
+        /* Водяной знак */
+        .watermark {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 3rem;
+            font-weight: 900;
+            color: rgba(26, 188, 156, 0.08);
+            pointer-events: none;
+            white-space: nowrap;
+            z-index: 10;
+            user-select: none;
+        }
+
+        .task-title {
+            font-size: 1.1rem;
             font-weight: 700;
             color: #1abc9c;
-            margin-right: 8px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: center;
         }
+        
+        /* Инструкция (что нужно сделать) */
+        .task-instruction {
+            font-size: 1.05rem;
+            color: #1a2a3f;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+
+        .task-content {
+            font-size: 1.3rem;
+            line-height: 1.8;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .btn-nav {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-prev { background: #e2e8f0; color: #475569; }
+        .btn-next { background: #1abc9c; color: white; }
+        .btn-prev:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-next:hover { background: #16a085; transform: translateY(-2px); }
+
+        .step-indicator {
+            text-align: center;
+            margin-top: 15px;
+            color: #5a7a94;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .btn-finish {
+            width: 100%;
+            padding: 16px;
+            margin-top: 30px;
+            background: #f59e0b;
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            display: none;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+        }
+        .btn-finish:hover { background: #d97706; transform: translateY(-2px); }
+        .tasks-locked + .btn-finish { display: none; }
+        .btn-finish.show { display: block; }
 
         /* Оверлеи */
         .time-over-overlay {
@@ -265,6 +352,8 @@
             .time-over-card, .closed-card { padding: 28px 22px; }
             .time-over-title { font-size: 1.8rem; }
             .closed-title { font-size: 1.5rem; }
+            .task-content { font-size: 1.1rem; }
+            .step-task { min-height: 200px; padding: 20px 10px; }
         }
 
         @media print { body { display: none; } }
@@ -293,7 +382,7 @@
         <div class="timer-box">
             <div>
                 <div style="font-size: 0.85rem; color: #5a7a94; font-weight: 600;">Время на выполнение:</div>
-                <div class="timer-display" id="timer">1:30:00</div>
+                <div class="timer-display" id="timer">01:30:00</div>
             </div>
             <button class="btn-start" id="startBtn" onclick="startTimer()">Начать работу</button>
         </div>
@@ -307,75 +396,183 @@
         <div class="lock-message" id="lockMessage">
             <div class="lock-icon">🔒</div>
             <p><strong>Задания скрыты.</strong><br>
-            Выберите вариант выше и нажмите «Начать работу», чтобы открыть задания и запустить таймер.</p>
+            Выберите вариант выше и нажмите «Начать работу», чтобы открыть задания.</p>
             <div class="chosen-variant" id="chosenVariant">Выбран: Вариант 1</div>
         </div>
 
         <!-- ВАРИАНТ 1 -->
-        <div id="variant-1" class="variant-content active">
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">1.</span> <strong>Построить график функции и записать его свойства:</strong> \(y = 4^x\)</div>
+        <div id="variant-1" class="variant-content active" data-total-steps="6">
+            <div class="step-task active" data-step="1">
+                <div class="watermark" id="wm-1-1">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 1</div>
+                <div class="task-instruction">Постройте график функции и запишите её свойства:</div>
+                <div class="task-content">
+                    <p>\(y = 4^x\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">2.</span> <strong>Решить уравнение:</strong> \(\left(\frac{1}{3}\right)^x = \frac{1}{81}\)</div>
+            <div class="step-task" data-step="2">
+                <div class="watermark" id="wm-1-2">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 2</div>
+                <div class="task-instruction">Решите показательное уравнение:</div>
+                <div class="task-content">
+                    <p>\(\left(\frac{1}{3}\right)^x = \frac{1}{81}\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">3.</span> <strong>Решить уравнение:</strong> \(64^x - 8^x - 56 = 0\)</div>
+            <div class="step-task" data-step="3">
+                <div class="watermark" id="wm-1-3">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 3</div>
+                <div class="task-instruction">Решите уравнение методом замены переменной:</div>
+                <div class="task-content">
+                    <p>\(64^x - 8^x - 56 = 0\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">4.</span> <strong>Решить неравенство:</strong> \(2^{3x+2} - 2^{3x-2} < 30\)</div>
+            <div class="step-task" data-step="4">
+                <div class="watermark" id="wm-1-4">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 4</div>
+                <div class="task-instruction">Решите показательное неравенство:</div>
+                <div class="task-content">
+                    <p>\(2^{3x+2} - 2^{3x-2} < 30\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">5.</span> <strong>Решить неравенство:</strong> \(\left(\frac{7}{9}\right)^{2x^2-3x} \ge \frac{9}{7}\)</div>
+            <div class="step-task" data-step="5">
+                <div class="watermark" id="wm-1-5">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 5</div>
+                <div class="task-instruction">Решите показательное неравенство:</div>
+                <div class="task-content">
+                    <p>\(\left(\frac{7}{9}\right)^{2x^2-3x} \ge \frac{9}{7}\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">6.</span> <strong>Решить систему:</strong> \(\begin{cases} x - y = 2 \\ 3^{x+y} = 27 \end{cases}\)</div>
+            <div class="step-task" data-step="6">
+                <div class="watermark" id="wm-1-6">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 6</div>
+                <div class="task-instruction">Решите систему уравнений:</div>
+                <div class="task-content">
+                    <p>\(\begin{cases} x - y = 2 \\ 3^{x+y} = 27 \end{cases}\)</p>
+                </div>
             </div>
+            
+            <div class="nav-buttons">
+                <button class="btn-nav btn-prev" onclick="prevStep()" disabled>← Назад</button>
+                <button class="btn-nav btn-next" onclick="nextStep()">Следующее задание →</button>
+            </div>
+            <div class="step-indicator" id="indicator-1">Задание 1 из 6</div>
         </div>
 
         <!-- ВАРИАНТ 2 -->
-        <div id="variant-2" class="variant-content">
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">1.</span> <strong>Построить график функции и записать его свойства:</strong> \(y = \left(\frac{1}{4}\right)^x\)</div>
+        <div id="variant-2" class="variant-content" data-total-steps="6">
+            <div class="step-task active" data-step="1">
+                <div class="watermark" id="wm-2-1">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 1</div>
+                <div class="task-instruction">Постройте график функции и запишите её свойства:</div>
+                <div class="task-content">
+                    <p>\(y = \left(\frac{1}{4}\right)^x\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">2.</span> <strong>Решить уравнение:</strong> \(3^{3x} = 27\)</div>
+            <div class="step-task" data-step="2">
+                <div class="watermark" id="wm-2-2">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 2</div>
+                <div class="task-instruction">Решите показательное уравнение:</div>
+                <div class="task-content">
+                    <p>\(3^{3x} = 27\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">3.</span> <strong>Решить уравнение:</strong> \(16^x - 17 \cdot 4^x + 16 = 0\)</div>
+            <div class="step-task" data-step="3">
+                <div class="watermark" id="wm-2-3">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 3</div>
+                <div class="task-instruction">Решите уравнение методом замены переменной:</div>
+                <div class="task-content">
+                    <p>\(16^x - 17 \cdot 4^x + 16 = 0\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">4.</span> <strong>Решить неравенство:</strong> \(2^{x+3} - 2^{x+1} \ge 12\)</div>
+            <div class="step-task" data-step="4">
+                <div class="watermark" id="wm-2-4">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 4</div>
+                <div class="task-instruction">Решите показательное неравенство:</div>
+                <div class="task-content">
+                    <p>\(2^{x+3} - 2^{x+1} \ge 12\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">5.</span> <strong>Решить неравенство:</strong> \(5^{2x^2-18} < 1\)</div>
+            <div class="step-task" data-step="5">
+                <div class="watermark" id="wm-2-5">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 5</div>
+                <div class="task-instruction">Решите показательное неравенство:</div>
+                <div class="task-content">
+                    <p>\(5^{2x^2-18} < 1\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">6.</span> <strong>Решить систему:</strong> \(\begin{cases} x + 2y = 3 \\ 3^{x-y} = 81 \end{cases}\)</div>
+            <div class="step-task" data-step="6">
+                <div class="watermark" id="wm-2-6">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 6</div>
+                <div class="task-instruction">Решите систему уравнений:</div>
+                <div class="task-content">
+                    <p>\(\begin{cases} x + 2y = 3 \\ 3^{x-y} = 81 \end{cases}\)</p>
+                </div>
             </div>
+            <div class="nav-buttons">
+                <button class="btn-nav btn-prev" onclick="prevStep()" disabled>← Назад</button>
+                <button class="btn-nav btn-next" onclick="nextStep()">Следующее задание →</button>
+            </div>
+            <div class="step-indicator" id="indicator-2">Задание 1 из 6</div>
         </div>
 
         <!-- ВАРИАНТ 3 -->
-        <div id="variant-3" class="variant-content">
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">1.</span> <strong>Построить график функции и записать его свойства:</strong> \(y = 2^x\)</div>
+        <div id="variant-3" class="variant-content" data-total-steps="6">
+            <div class="step-task active" data-step="1">
+                <div class="watermark" id="wm-3-1">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 1</div>
+                <div class="task-instruction">Постройте график функции и запишите её свойства:</div>
+                <div class="task-content">
+                    <p>\(y = 2^x\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">2.</span> <strong>Решить уравнение:</strong> \(\left(\frac{1}{2}\right)^x = \frac{1}{32}\)</div>
+            <div class="step-task" data-step="2">
+                <div class="watermark" id="wm-3-2">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 2</div>
+                <div class="task-instruction">Решите показательное уравнение:</div>
+                <div class="task-content">
+                    <p>\(\left(\frac{1}{2}\right)^x = \frac{1}{32}\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">3.</span> <strong>Решить уравнение:</strong> \(25^x - 6 \cdot 5^x + 5 = 0\)</div>
+            <div class="step-task" data-step="3">
+                <div class="watermark" id="wm-3-3">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 3</div>
+                <div class="task-instruction">Решите уравнение методом замены переменной:</div>
+                <div class="task-content">
+                    <p>\(25^x - 6 \cdot 5^x + 5 = 0\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">4.</span> <strong>Решить неравенство:</strong> \(3^{2x+1} - 3^{2x-1} < 24\)</div>
+            <div class="step-task" data-step="4">
+                <div class="watermark" id="wm-3-4">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 4</div>
+                <div class="task-instruction">Решите показательное неравенство:</div>
+                <div class="task-content">
+                    <p>\(3^{2x+1} - 3^{2x-1} < 24\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">5.</span> <strong>Решить неравенство:</strong> \(\left(\frac{3}{4}\right)^{x^2-4} \ge \frac{4}{3}\)</div>
+            <div class="step-task" data-step="5">
+                <div class="watermark" id="wm-3-5">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 5</div>
+                <div class="task-instruction">Решите показательное неравенство:</div>
+                <div class="task-content">
+                    <p>\(\left(\frac{3}{4}\right)^{x^2-4} \ge \frac{4}{3}\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">6.</span> <strong>Решить систему:</strong> \(\begin{cases} x + y = 5 \\ 2^{x-y} = 16 \end{cases}\)</div>
+            <div class="step-task" data-step="6">
+                <div class="watermark" id="wm-3-6">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 6</div>
+                <div class="task-instruction">Решите систему уравнений:</div>
+                <div class="task-content">
+                    <p>\(\begin{cases} x + y = 5 \\ 2^{x-y} = 16 \end{cases}\)</p>
+                </div>
             </div>
+            <div class="nav-buttons">
+                <button class="btn-nav btn-prev" onclick="prevStep()" disabled>← Назад</button>
+                <button class="btn-nav btn-next" onclick="nextStep()">Следующее задание →</button>
+            </div>
+            <div class="step-indicator" id="indicator-3">Задание 1 из 6</div>
         </div>
+        
+        <button class="btn-finish show" id="finishBtn" onclick="finishEarly()">Завершить работу (сдать)</button>
     </div>
 </div>
 
@@ -393,7 +590,7 @@
     <div class="time-over-card">
         <div class="time-over-icon">🚫</div>
         <div class="time-over-title">Работа прервана</div>
-        <div class="time-over-subtitle">Зафиксирован выход курсора за пределы работы<br>или потеря фокуса страницы.<br>Работа завершена автоматически.</div>
+        <div class="time-over-subtitle">Зафиксировано переключение на другое приложение<br>или выход из браузера.<br>Работа завершена автоматически.</div>
     </div>
 </div>
 
@@ -527,13 +724,13 @@
         isRunning = true;
         startedAt = Date.now();
 
-        const container = document.getElementById('mainContainer');
-        container.classList.remove('tasks-locked');
-
+        document.getElementById('mainContainer').classList.remove('tasks-locked');
+        document.getElementById('finishBtn').classList.add('show');
         document.querySelectorAll('.tab-btn').forEach(btn => btn.disabled = true);
 
-        document.getElementById('startBtn').disabled = true;
-        document.getElementById('startBtn').textContent = 'Работа идёт...';
+        const startBtn = document.getElementById('startBtn');
+        startBtn.disabled = true;
+        startBtn.textContent = 'Работа идёт...';
 
         const timerEl = document.getElementById('timer');
         timerEl.textContent = formatTime(timeLeft);
@@ -544,16 +741,22 @@
             timerEl.textContent = formatTime(timeLeft);
 
             if (timeLeft % 5 === 0) persistState();
-
             if (timeLeft <= 5 * 60) timerEl.classList.add('danger');
 
             if (timeLeft <= 0) {
                 clearInterval(timerInterval);
                 timerEl.textContent = "00:00:00";
-                document.getElementById('startBtn').textContent = 'Время вышло!';
+                startBtn.textContent = 'Время вышло!';
                 endExam('time');
             }
         }, 1000);
+    }
+
+    function finishEarly() {
+        if (!isRunning) return;
+        if (confirm('Вы уверены, что хотите завершить работу и сдать её?')) {
+            endExam('time');
+        }
     }
 
     function endExam(reason) {
@@ -565,7 +768,7 @@
         clearExamState();
 
         document.body.classList.add('blurred');
-
+        
         const overlay = reason === 'focus' 
             ? document.getElementById('focusLostOverlay') 
             : document.getElementById('timeOverOverlay');
@@ -582,52 +785,104 @@
 
         document.querySelectorAll('.variant-content').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-
         document.getElementById('variant-' + num).classList.add('active');
         document.querySelectorAll('.tab-btn')[num - 1].classList.add('active');
 
         const chosen = document.getElementById('chosenVariant');
         if (chosen) chosen.textContent = 'Выбран: Вариант ' + num;
+        
+        resetStepsForVariant(num);
         persistState();
+    }
+
+    // === ЛОГИКА ПОШАГОВОГО ВЫПОЛНЕНИЯ (СЛАЙДЕР) ===
+    function resetStepsForVariant(variantId) {
+        const container = document.getElementById('variant-' + variantId);
+        if (!container) return;
+        
+        const tasks = container.querySelectorAll('.step-task');
+        tasks.forEach((t, i) => t.classList.toggle('active', i === 0));
+        
+        const prevBtn = container.querySelector('.btn-prev');
+        const nextBtn = container.querySelector('.btn-next');
+        const indicator = container.querySelector('.step-indicator');
+        
+        if (prevBtn) prevBtn.disabled = true;
+        if (nextBtn) nextBtn.disabled = false;
+        if (nextBtn) nextBtn.textContent = tasks.length > 1 ? 'Следующее задание →' : 'Это последнее задание';
+        if (nextBtn) nextBtn.onclick = nextStep;
+        if (indicator) indicator.textContent = 'Задание 1 из ' + tasks.length;
+    }
+
+    function nextStep() {
+        const container = document.querySelector('.variant-content.active');
+        if (!container) return;
+
+        const tasks = container.querySelectorAll('.step-task');
+        const currentIndex = Array.from(tasks).findIndex(t => t.classList.contains('active'));
+        
+        if (currentIndex < tasks.length - 1) {
+            tasks[currentIndex].classList.remove('active');
+            tasks[currentIndex + 1].classList.add('active');
+            
+            const prevBtn = container.querySelector('.btn-prev');
+            const indicator = container.querySelector('.step-indicator');
+            const nextBtn = container.querySelector('.btn-next');
+            
+            if (prevBtn) prevBtn.disabled = false;
+            if (indicator) indicator.textContent = 'Задание ' + (currentIndex + 2) + ' из ' + tasks.length;
+            
+            if (currentIndex + 1 === tasks.length - 1) {
+                if (nextBtn) {
+                    nextBtn.disabled = true;
+                    nextBtn.textContent = 'Это последнее задание';
+                }
+            }
+        }
+    }
+
+    function prevStep() {
+        const container = document.querySelector('.variant-content.active');
+        if (!container) return;
+
+        const tasks = container.querySelectorAll('.step-task');
+        const currentIndex = Array.from(tasks).findIndex(t => t.classList.contains('active'));
+        
+        if (currentIndex > 0) {
+            tasks[currentIndex].classList.remove('active');
+            tasks[currentIndex - 1].classList.add('active');
+            
+            const prevBtn = container.querySelector('.btn-prev');
+            const nextBtn = container.querySelector('.btn-next');
+            const indicator = container.querySelector('.step-indicator');
+            
+            if (currentIndex - 1 === 0 && prevBtn) prevBtn.disabled = true;
+            if (nextBtn) {
+                nextBtn.disabled = false;
+                nextBtn.textContent = 'Следующее задание →';
+            }
+            if (indicator) indicator.textContent = 'Задание ' + currentIndex + ' из ' + tasks.length;
+        }
     }
 
     // Блокируем контекстное меню
     document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
 
-    // ===== АНТИСПИСЫВАНИЕ: Потеря фокуса и выход курсора за пределы =====
+    // === СТРОГАЯ ЗАЩИТА (Завершение при уходе со страницы) ===
     (function () {
         let focusLost = false;
-        let mouseOutCount = 0;
 
         function handleFocusLoss() {
             if (examFinished || !isRunning) return;
             if (focusLost) return;
             focusLost = true;
+            
             endExam('focus');
         }
 
-        // Потеря фокуса вкладки/приложения
         window.addEventListener('blur', handleFocusLoss);
         document.addEventListener('visibilitychange', function () {
             if (document.hidden) handleFocusLoss();
-        });
-
-        // Выход курсора мыши за пределы окна
-        document.addEventListener('mouseleave', function(e) {
-            if (!isRunning || examFinished) return;
-            
-            if (e.clientY <= 0 || e.clientX <= 0 || e.clientX >= window.innerWidth - 1) {
-                handleFocusLoss();
-            } else {
-                mouseOutCount++;
-                if (mouseOutCount >= 2) {
-                    handleFocusLoss();
-                }
-            }
-        });
-
-        document.addEventListener('mouseenter', function() {
-            mouseOutCount = 0;
         });
     })();
 
@@ -673,6 +928,7 @@
             _runWhenReady(function () {
                 const container = document.getElementById('mainContainer');
                 container.classList.remove('tasks-locked');
+                document.getElementById('finishBtn').classList.add('show');
                 document.querySelectorAll('.tab-btn').forEach(btn => btn.disabled = true);
                 const sb = document.getElementById('startBtn');
                 sb.disabled = true;
