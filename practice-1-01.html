@@ -46,7 +46,7 @@
             overflow: hidden;
             transition: filter 0.25s ease;
         }
-        body.blurred .container { filter: blur(15px); }
+        body.blurred .container { filter: blur(15px); pointer-events: none; }
 
         .header {
             text-align: center;
@@ -137,8 +137,7 @@
             color: #5a7a94;
         }
 
-        .tasks-locked .variant-content,
-        .tasks-locked .extra-block {
+        .tasks-locked .variant-content {
             display: none !important;
         }
 
@@ -171,24 +170,111 @@
         .variant-content.active { display: block; animation: fadeIn 0.3s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-        .task-item {
-            margin-bottom: 24px;
-            padding: 16px 20px;
-            background: #f8fafc;
-            border-radius: 16px;
+        /* Пошаговые задания */
+        .step-task {
+            display: none;
+            position: relative;
+            padding: 30px 20px;
             border: 1px solid #e2e8f0;
-            border-left: 4px solid #1abc9c;
-            page-break-inside: avoid;
+            border-radius: 16px;
+            background: #f8fafc;
+            margin-bottom: 20px;
+            min-height: 250px;
+            text-align: left; 
         }
-        .task-text {
-            font-size: 1.05rem;
-            line-height: 1.6;
+        .step-task.active {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
         }
-        .task-num {
+        
+        /* Водяной знак */
+        .watermark {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 3rem;
+            font-weight: 900;
+            color: rgba(26, 188, 156, 0.08);
+            pointer-events: none;
+            white-space: nowrap;
+            z-index: 10;
+            user-select: none;
+        }
+
+        .task-title {
+            font-size: 1.1rem;
             font-weight: 700;
             color: #1abc9c;
-            margin-right: 8px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: center;
         }
+        
+        /* Инструкция (что нужно сделать) */
+        .task-instruction {
+            font-size: 1.05rem;
+            color: #1a2a3f;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+
+        .task-content {
+            font-size: 1.3rem;
+            line-height: 1.8;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .btn-nav {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-prev { background: #e2e8f0; color: #475569; }
+        .btn-next { background: #1abc9c; color: white; }
+        .btn-prev:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-next:hover { background: #16a085; transform: translateY(-2px); }
+
+        .step-indicator {
+            text-align: center;
+            margin-top: 15px;
+            color: #5a7a94;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .btn-finish {
+            width: 100%;
+            padding: 16px;
+            margin-top: 30px;
+            background: #f59e0b;
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            display: none;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+        }
+        .btn-finish:hover { background: #d97706; transform: translateY(-2px); }
+        .tasks-locked + .btn-finish { display: none; }
+        .btn-finish.show { display: block; }
 
         /* Оверлеи */
         .time-over-overlay {
@@ -266,6 +352,8 @@
             .time-over-card, .closed-card { padding: 28px 22px; }
             .time-over-title { font-size: 1.8rem; }
             .closed-title { font-size: 1.5rem; }
+            .task-content { font-size: 1.1rem; }
+            .step-task { min-height: 200px; padding: 20px 10px; }
         }
 
         @media print { body { display: none; } }
@@ -287,14 +375,14 @@
                 <li>Научиться применять свойства корней и степеней при вычислениях.</li>
                 <li>Освоить методы избавления от иррациональности в знаменателе дроби.</li>
                 <li>Отработать навыки сравнения чисел со степенями.</li>
-                <li>Изучить алгоритм решения иррациональных уравнений (возведение в степень, проверка корней).</li>
+                <li>Изучить алгоритм решения иррациональных уравнений.</li>
             </ul>
         </div>
 
         <div class="timer-box">
             <div>
                 <div style="font-size: 0.85rem; color: #5a7a94; font-weight: 600;">Время на выполнение:</div>
-                <div class="timer-display" id="timer">1:30:00</div>
+                <div class="timer-display" id="timer">01:30:00</div>
             </div>
             <button class="btn-start" id="startBtn" onclick="startTimer()">Начать работу</button>
         </div>
@@ -308,93 +396,171 @@
         <div class="lock-message" id="lockMessage">
             <div class="lock-icon">🔒</div>
             <p><strong>Задания скрыты.</strong><br>
-            Выберите вариант выше и нажмите «Начать работу», чтобы открыть задания и запустить таймер.</p>
+            Выберите вариант выше и нажмите «Начать работу», чтобы открыть задания.</p>
             <div class="chosen-variant" id="chosenVariant">Выбран: Вариант 1</div>
         </div>
 
         <!-- ВАРИАНТ 1 -->
-        <div id="variant-1" class="variant-content active">
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">1.</span> <strong>Вычислить:</strong> \(\sqrt[3]{125} + \sqrt[4]{0,0001}\)</div>
+        <div id="variant-1" class="variant-content active" data-total-steps="4">
+            <div class="step-task active" data-step="1">
+                <div class="watermark" id="wm-1-1">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 1</div>
+                <div class="task-instruction">Вычислите значения выражений:</div>
+                <div class="task-content">
+                    <p>1. \(\sqrt[3]{125} + \sqrt[4]{0,0001}\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">2.</span> <strong>Упростить выражение при заданных значениях x:</strong> \(\sqrt{(x - 3)^2} + \sqrt[4]{(4 + x)^4}\), при \(x > 4\)</div>
+            <div class="step-task" data-step="2">
+                <div class="watermark" id="wm-1-2">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 2</div>
+                <div class="task-instruction">Упростите выражение при заданном значении \(x\):</div>
+                <div class="task-content">
+                    <p>\(\sqrt{(x - 3)^2} + \sqrt[4]{(4 + x)^4}\), при \(x > 4\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">3.</span> <strong>Избавиться от иррациональности в знаменателе дроби:</strong> \(\frac{3\sqrt{3}}{\sqrt{2} + \sqrt{3} + \sqrt{5}}\)</div>
+            <div class="step-task" data-step="3">
+                <div class="watermark" id="wm-1-3">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 3</div>
+                <div class="task-instruction">Избавьтесь от иррациональности в знаменателе дроби:</div>
+                <div class="task-content">
+                    <p>\(\frac{3\sqrt{3}}{\sqrt{2} + \sqrt{3} + \sqrt{5}}\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">4.</span> <strong>Сравнить числа:</strong> \(7,1^{-2,5}\) и \(7,1^{-2\frac{1}{3}}\)</div>
+            <div class="step-task" data-step="4">
+                <div class="watermark" id="wm-1-4">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 4</div>
+                <div class="task-instruction">Решите следующие задачи:</div>
+                <div class="task-content">
+                    <p><strong>4.</strong> Сравнить числа: \(7,1^{-2,5}\) и \(7,1^{-2\frac{1}{3}}\)</p>
+                    <hr style="border:0; border-top:1px dashed #cbd5e1; margin:15px 0;">
+                    <p><strong>5.</strong> Представить в виде степени с основанием \(a > 0\): \(\sqrt[6]{a} \cdot \sqrt[9]{a^{-5}}\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">5.</span> <strong>Представить в виде степени с основанием \(a > 0\):</strong> \(\sqrt[6]{a} \cdot \sqrt[9]{a^{-5}}\)</div>
+            <div class="step-task" data-step="5">
+                <div class="watermark" id="wm-1-5">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 5</div>
+                <div class="task-instruction">Решите иррациональные уравнения:</div>
+                <div class="task-content">
+                    <p><strong>6.</strong> \(\sqrt{3 - x} = 2\)</p>
+                    <p style="margin-top: 15px;"><strong>6.2</strong> \(\sqrt{3 - 4x} = 2x\)</p>
+                    <p style="margin-top: 15px;"><strong>6.3</strong> \(\sqrt[3]{x^2 - 17} = 2\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">6.</span> <strong>Решить уравнение:</strong> \(\sqrt{3 - x} = 2\)</div>
+            
+            <div class="nav-buttons">
+                <button class="btn-nav btn-prev" onclick="prevStep()" disabled>← Назад</button>
+                <button class="btn-nav btn-next" onclick="nextStep()">Следующее задание →</button>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">6.2</span> <strong>Решить уравнение:</strong> \(\sqrt{3 - 4x} = 2x\)</div>
-            </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">6.3</span> <strong>Решить уравнение:</strong> \(\sqrt[3]{x^2 - 17} = 2\)</div>
-            </div>
+            <div class="step-indicator" id="indicator-1">Задание 1 из 5</div>
         </div>
 
         <!-- ВАРИАНТ 2 -->
-        <div id="variant-2" class="variant-content">
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">1.</span> <strong>Вычислить:</strong> \(\sqrt[3]{0,064} - \sqrt[4]{81}\)</div>
+        <div id="variant-2" class="variant-content" data-total-steps="4">
+            <div class="step-task active" data-step="1">
+                <div class="watermark" id="wm-2-1">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 1</div>
+                <div class="task-instruction">Вычислите значения выражений:</div>
+                <div class="task-content">
+                    <p>1. \(\sqrt[3]{0,064} - \sqrt[4]{81}\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">2.</span> <strong>Упростить выражение при заданных значениях x:</strong> \(\sqrt[4]{(5 + x)^4} - \sqrt[6]{(x + 1)^6}\), при \(x < -6\)</div>
+            <div class="step-task" data-step="2">
+                <div class="watermark" id="wm-2-2">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 2</div>
+                <div class="task-instruction">Упростите выражение при заданном значении \(x\):</div>
+                <div class="task-content">
+                    <p>\(\sqrt[4]{(5 + x)^4} - \sqrt[6]{(x + 1)^6}\), при \(x < -6\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">3.</span> <strong>Избавиться от иррациональности в знаменателе дроби:</strong> \(\frac{14\sqrt{5}}{\sqrt{2} + \sqrt{5} - \sqrt{7}}\)</div>
+            <div class="step-task" data-step="3">
+                <div class="watermark" id="wm-2-3">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 3</div>
+                <div class="task-instruction">Избавьтесь от иррациональности в знаменателе дроби:</div>
+                <div class="task-content">
+                    <p>\(\frac{14\sqrt{5}}{\sqrt{2} + \sqrt{5} - \sqrt{7}}\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">4.</span> <strong>Сравнить числа:</strong> \(9,7^{\frac{2}{6}}\) и \(9,7^{\frac{5}{7}}\)</div>
+            <div class="step-task" data-step="4">
+                <div class="watermark" id="wm-2-4">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 4</div>
+                <div class="task-instruction">Решите следующие задачи:</div>
+                <div class="task-content">
+                    <p><strong>4.</strong> Сравнить числа: \(9,7^{\frac{2}{6}}\) и \(9,7^{\frac{5}{7}}\)</p>
+                    <hr style="border:0; border-top:1px dashed #cbd5e1; margin:15px 0;">
+                    <p><strong>5.</strong> Представить в виде степени с основанием \(a > 0\): \(\sqrt[5]{a^4} \cdot \sqrt[10]{a^7}\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">5.</span> <strong>Представить в виде степени с основанием \(a > 0\):</strong> \(\sqrt[5]{a^4} \cdot \sqrt[10]{a^7}\)</div>
+            <div class="step-task" data-step="5">
+                <div class="watermark" id="wm-2-5">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 5</div>
+                <div class="task-instruction">Решите иррациональные уравнения:</div>
+                <div class="task-content">
+                    <p><strong>6.</strong> \(\sqrt{5 - x} = 3\)</p>
+                    <p style="margin-top: 15px;"><strong>6.2</strong> \(\sqrt{2 - 3x} = 3x\)</p>
+                    <p style="margin-top: 15px;"><strong>6.3</strong> \(\sqrt[3]{x^2 - 9} = 2\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">6.</span> <strong>Решить уравнение:</strong> \(\sqrt{5 - x} = 3\)</div>
+            <div class="nav-buttons">
+                <button class="btn-nav btn-prev" onclick="prevStep()" disabled>← Назад</button>
+                <button class="btn-nav btn-next" onclick="nextStep()">Следующее задание →</button>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">6.2</span> <strong>Решить уравнение:</strong> \(\sqrt{2 - 3x} = 3x\)</div>
-            </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">6.3</span> <strong>Решить уравнение:</strong> \(\sqrt[3]{x^2 - 9} = 2\)</div>
-            </div>
+            <div class="step-indicator" id="indicator-2">Задание 1 из 5</div>
         </div>
 
         <!-- ВАРИАНТ 3 -->
-        <div id="variant-3" class="variant-content">
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">1.</span> <strong>Вычислить:</strong> \(\sqrt[3]{27} + \sqrt[4]{0,0016}\)</div>
+        <div id="variant-3" class="variant-content" data-total-steps="4">
+            <div class="step-task active" data-step="1">
+                <div class="watermark" id="wm-3-1">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 1</div>
+                <div class="task-instruction">Вычислите значения выражений:</div>
+                <div class="task-content">
+                    <p>1. \(\sqrt[3]{27} + \sqrt[4]{0,0016}\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">2.</span> <strong>Упростить выражение при заданных значениях x:</strong> \(\sqrt{(x - 5)^2} + \sqrt[4]{(6 + x)^4}\), при \(x > 6\)</div>
+            <div class="step-task" data-step="2">
+                <div class="watermark" id="wm-3-2">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 2</div>
+                <div class="task-instruction">Упростите выражение при заданном значении \(x\):</div>
+                <div class="task-content">
+                    <p>\(\sqrt{(x - 5)^2} + \sqrt[4]{(6 + x)^4}\), при \(x > 6\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">3.</span> <strong>Избавиться от иррациональности в знаменателе дроби:</strong> \(\frac{5\sqrt{2}}{\sqrt{3} + \sqrt{2} + \sqrt{5}}\)</div>
+            <div class="step-task" data-step="3">
+                <div class="watermark" id="wm-3-3">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 3</div>
+                <div class="task-instruction">Избавьтесь от иррациональности в знаменателе дроби:</div>
+                <div class="task-content">
+                    <p>\(\frac{5\sqrt{2}}{\sqrt{3} + \sqrt{2} + \sqrt{5}}\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">4.</span> <strong>Сравнить числа:</strong> \(5,3^{-3,2}\) и \(5,3^{-\frac{10}{3}}\)</div>
+            <div class="step-task" data-step="4">
+                <div class="watermark" id="wm-3-4">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 4</div>
+                <div class="task-instruction">Решите следующие задачи:</div>
+                <div class="task-content">
+                    <p><strong>4.</strong> Сравнить числа: \(5,3^{-3,2}\) и \(5,3^{-\frac{10}{3}}\)</p>
+                    <hr style="border:0; border-top:1px dashed #cbd5e1; margin:15px 0;">
+                    <p><strong>5.</strong> Представить в виде степени с основанием \(a > 0\): \(\sqrt[4]{a} \cdot \sqrt[8]{a^{-3}}\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">5.</span> <strong>Представить в виде степени с основанием \(a > 0\):</strong> \(\sqrt[4]{a} \cdot \sqrt[8]{a^{-3}}\)</div>
+            <div class="step-task" data-step="5">
+                <div class="watermark" id="wm-3-5">ЗАЩИЩЕНО</div>
+                <div class="task-title">Задание 5</div>
+                <div class="task-instruction">Решите иррациональные уравнения:</div>
+                <div class="task-content">
+                    <p><strong>6.</strong> \(\sqrt{8 - x} = 3\)</p>
+                    <p style="margin-top: 15px;"><strong>6.2</strong> \(\sqrt{5 - 4x} = 4x\)</p>
+                    <p style="margin-top: 15px;"><strong>6.3</strong> \(\sqrt[3]{x^2 - 7} = 3\)</p>
+                </div>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">6.</span> <strong>Решить уравнение:</strong> \(\sqrt{8 - x} = 3\)</div>
+            <div class="nav-buttons">
+                <button class="btn-nav btn-prev" onclick="prevStep()" disabled>← Назад</button>
+                <button class="btn-nav btn-next" onclick="nextStep()">Следующее задание →</button>
             </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">6.2</span> <strong>Решить уравнение:</strong> \(\sqrt{5 - 4x} = 4x\)</div>
-            </div>
-            <div class="task-item">
-                <div class="task-text"><span class="task-num">6.3</span> <strong>Решить уравнение:</strong> \(\sqrt[3]{x^2 - 7} = 3\)</div>
-            </div>
+            <div class="step-indicator" id="indicator-3">Задание 1 из 5</div>
         </div>
+        
+        <button class="btn-finish show" id="finishBtn" onclick="finishEarly()">Завершить работу (сдать)</button>
     </div>
 </div>
 
@@ -412,7 +578,7 @@
     <div class="time-over-card">
         <div class="time-over-icon">🚫</div>
         <div class="time-over-title">Работа прервана</div>
-        <div class="time-over-subtitle">Зафиксирован выход курсора за пределы работы<br>или потеря фокуса страницы.<br>Работа завершена автоматически.</div>
+        <div class="time-over-subtitle">Зафиксировано переключение на другое приложение<br>или выход из браузера.<br>Работа завершена автоматически.</div>
     </div>
 </div>
 
@@ -437,7 +603,7 @@
 
     const EXAM_STATE_KEY = 'practice_1_01_state_v1';
     const EXAM_CLOSED_KEY = 'practice_1_01_closed';
-    const EXAM_DURATION = 90 * 60; // 1.5 часа в секундах
+    const EXAM_DURATION = 90 * 60;
 
     function loadExamState() {
         try {
@@ -546,13 +712,13 @@
         isRunning = true;
         startedAt = Date.now();
 
-        const container = document.getElementById('mainContainer');
-        container.classList.remove('tasks-locked');
-
+        document.getElementById('mainContainer').classList.remove('tasks-locked');
+        document.getElementById('finishBtn').classList.add('show');
         document.querySelectorAll('.tab-btn').forEach(btn => btn.disabled = true);
 
-        document.getElementById('startBtn').disabled = true;
-        document.getElementById('startBtn').textContent = 'Работа идёт...';
+        const startBtn = document.getElementById('startBtn');
+        startBtn.disabled = true;
+        startBtn.textContent = 'Работа идёт...';
 
         const timerEl = document.getElementById('timer');
         timerEl.textContent = formatTime(timeLeft);
@@ -563,16 +729,22 @@
             timerEl.textContent = formatTime(timeLeft);
 
             if (timeLeft % 5 === 0) persistState();
-
             if (timeLeft <= 5 * 60) timerEl.classList.add('danger');
 
             if (timeLeft <= 0) {
                 clearInterval(timerInterval);
                 timerEl.textContent = "00:00:00";
-                document.getElementById('startBtn').textContent = 'Время вышло!';
+                startBtn.textContent = 'Время вышло!';
                 endExam('time');
             }
         }, 1000);
+    }
+
+    function finishEarly() {
+        if (!isRunning) return;
+        if (confirm('Вы уверены, что хотите завершить работу и сдать её?')) {
+            endExam('time');
+        }
     }
 
     function endExam(reason) {
@@ -584,7 +756,7 @@
         clearExamState();
 
         document.body.classList.add('blurred');
-
+        
         const overlay = reason === 'focus' 
             ? document.getElementById('focusLostOverlay') 
             : document.getElementById('timeOverOverlay');
@@ -601,55 +773,104 @@
 
         document.querySelectorAll('.variant-content').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-
         document.getElementById('variant-' + num).classList.add('active');
         document.querySelectorAll('.tab-btn')[num - 1].classList.add('active');
 
         const chosen = document.getElementById('chosenVariant');
         if (chosen) chosen.textContent = 'Выбран: Вариант ' + num;
+        
+        resetStepsForVariant(num);
         persistState();
+    }
+
+    // === ЛОГИКА ПОШАГОВОГО ВЫПОЛНЕНИЯ (СЛАЙДЕР) ===
+    function resetStepsForVariant(variantId) {
+        const container = document.getElementById('variant-' + variantId);
+        if (!container) return;
+        
+        const tasks = container.querySelectorAll('.step-task');
+        tasks.forEach((t, i) => t.classList.toggle('active', i === 0));
+        
+        const prevBtn = container.querySelector('.btn-prev');
+        const nextBtn = container.querySelector('.btn-next');
+        const indicator = container.querySelector('.step-indicator');
+        
+        if (prevBtn) prevBtn.disabled = true;
+        if (nextBtn) nextBtn.disabled = false;
+        if (nextBtn) nextBtn.textContent = tasks.length > 1 ? 'Следующее задание →' : 'Это последнее задание';
+        if (nextBtn) nextBtn.onclick = nextStep;
+        if (indicator) indicator.textContent = 'Задание 1 из ' + tasks.length;
+    }
+
+    function nextStep() {
+        const container = document.querySelector('.variant-content.active');
+        if (!container) return;
+
+        const tasks = container.querySelectorAll('.step-task');
+        const currentIndex = Array.from(tasks).findIndex(t => t.classList.contains('active'));
+        
+        if (currentIndex < tasks.length - 1) {
+            tasks[currentIndex].classList.remove('active');
+            tasks[currentIndex + 1].classList.add('active');
+            
+            const prevBtn = container.querySelector('.btn-prev');
+            const indicator = container.querySelector('.step-indicator');
+            const nextBtn = container.querySelector('.btn-next');
+            
+            if (prevBtn) prevBtn.disabled = false;
+            if (indicator) indicator.textContent = 'Задание ' + (currentIndex + 2) + ' из ' + tasks.length;
+            
+            if (currentIndex + 1 === tasks.length - 1) {
+                if (nextBtn) {
+                    nextBtn.disabled = true;
+                    nextBtn.textContent = 'Это последнее задание';
+                }
+            }
+        }
+    }
+
+    function prevStep() {
+        const container = document.querySelector('.variant-content.active');
+        if (!container) return;
+
+        const tasks = container.querySelectorAll('.step-task');
+        const currentIndex = Array.from(tasks).findIndex(t => t.classList.contains('active'));
+        
+        if (currentIndex > 0) {
+            tasks[currentIndex].classList.remove('active');
+            tasks[currentIndex - 1].classList.add('active');
+            
+            const prevBtn = container.querySelector('.btn-prev');
+            const nextBtn = container.querySelector('.btn-next');
+            const indicator = container.querySelector('.step-indicator');
+            
+            if (currentIndex - 1 === 0 && prevBtn) prevBtn.disabled = true;
+            if (nextBtn) {
+                nextBtn.disabled = false;
+                nextBtn.textContent = 'Следующее задание →';
+            }
+            if (indicator) indicator.textContent = 'Задание ' + currentIndex + ' из ' + tasks.length;
+        }
     }
 
     // Блокируем контекстное меню
     document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
 
-    // ===== АНТИСПИСЫВАНИЕ: Потеря фокуса и выход курсора за пределы =====
+    // === СТРОГАЯ ЗАЩИТА (Завершение при уходе со страницы) ===
     (function () {
         let focusLost = false;
-        let mouseOutCount = 0;
 
         function handleFocusLoss() {
             if (examFinished || !isRunning) return;
             if (focusLost) return;
             focusLost = true;
+            
             endExam('focus');
         }
 
-        // Потеря фокуса вкладки/приложения
         window.addEventListener('blur', handleFocusLoss);
         document.addEventListener('visibilitychange', function () {
             if (document.hidden) handleFocusLoss();
-        });
-
-        // Выход курсора мыши за пределы окна
-        document.addEventListener('mouseleave', function(e) {
-            if (!isRunning || examFinished) return;
-            
-            // Если курсор ушел вверх (к адресной строке или вкладкам) — фиксируем сразу
-            // Если вниз или в стороны — даем небольшую погрешность
-            if (e.clientY <= 0 || e.clientX <= 0 || e.clientX >= window.innerWidth - 1) {
-                handleFocusLoss();
-            } else {
-                mouseOutCount++;
-                if (mouseOutCount >= 2) { // Если дважды вывел за нижнюю границу
-                    handleFocusLoss();
-                }
-            }
-        });
-
-        // Сброс счетчика при возврате мыши
-        document.addEventListener('mouseenter', function() {
-            mouseOutCount = 0;
         });
     })();
 
@@ -695,6 +916,7 @@
             _runWhenReady(function () {
                 const container = document.getElementById('mainContainer');
                 container.classList.remove('tasks-locked');
+                document.getElementById('finishBtn').classList.add('show');
                 document.querySelectorAll('.tab-btn').forEach(btn => btn.disabled = true);
                 const sb = document.getElementById('startBtn');
                 sb.disabled = true;
