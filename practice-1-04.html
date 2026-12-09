@@ -179,18 +179,17 @@
             border-radius: 16px;
             background: #f8fafc;
             margin-bottom: 20px;
-            min-height: 250px; /* Занимает много места */
-            text-align: center;
+            min-height: 250px;
+            text-align: left; /* Выравнивание по левому краю для удобства чтения */
         }
         .step-task.active {
             display: flex;
             flex-direction: column;
             justify-content: center;
-            align-items: center;
             animation: fadeIn 0.3s ease;
         }
         
-        /* Водяной знак для защиты от скриншотов */
+        /* Водяной знак */
         .watermark {
             position: absolute;
             top: 50%; left: 50%;
@@ -208,10 +207,22 @@
             font-size: 1.1rem;
             font-weight: 700;
             color: #1abc9c;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             text-transform: uppercase;
             letter-spacing: 1px;
+            text-align: center;
         }
+        
+        /* Инструкция (что нужно сделать) */
+        .task-instruction {
+            font-size: 1.05rem;
+            color: #1a2a3f;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+
         .task-content {
             font-size: 1.3rem;
             line-height: 1.8;
@@ -391,7 +402,8 @@
         <div id="variant-1" class="variant-content active" data-total-steps="3">
             <div class="step-task active" data-step="1">
                 <div class="watermark" id="wm-1">ЗАЩИЩЕНО</div>
-                <div class="task-title">I уровень (на оценку «3»)</div>
+                <div class="task-title">I уровень</div>
+                <div class="task-instruction">Решите простейшие тригонометрические уравнения:</div>
                 <div class="task-content">
                     <p>1. \(\cos x = 0\)</p>
                     <p>2. \(\cos x = \frac{1}{2}\)</p>
@@ -403,23 +415,30 @@
             </div>
             <div class="step-task" data-step="2">
                 <div class="watermark" id="wm-2">ЗАЩИЩЕНО</div>
-                <div class="task-title">II уровень — Уравнения</div>
+                <div class="task-title">II уровень (часть 1)</div>
+                <div class="task-instruction">1. Решите уравнения с аргументом-выражением:</div>
                 <div class="task-content">
-                    <p><strong>1.</strong> а) \(\cos \frac{x}{6} = 0\); &nbsp; б) \(\cos 2x = \frac{\sqrt{3}}{2}\);</p>
-                    <p>в) \(\cos\left(2x + \frac{\pi}{3}\right) = 1\); &nbsp; г) \(\cos \frac{x}{2} = -\frac{\sqrt{2}}{2}\);</p>
-                    <p>д) \(\cos 4x = 0\).</p>
-                    <hr style="border:0; border-top:1px dashed #cbd5e1; margin:20px 0;">
-                    <p><strong>2.</strong> а) \(\cos(\pi + x) = \sin\left(-\frac{\pi}{6}\right)\);</p>
-                    <p>б) \(2\cos\frac{x}{2} + 1 = 0\); &nbsp; в) \(2\cos\left(\frac{\pi}{4} + x\right) = \sqrt{2}\);</p>
-                    <p>г) \(\cos(\pi + x) = \sin\frac{\pi}{2}\); &nbsp; д) \(2\cos\frac{x}{4} - \sqrt{3} = 0\).</p>
+                    <p>а) \(\cos \frac{x}{6} = 0\)</p>
+                    <p>б) \(\cos 2x = \frac{\sqrt{3}}{2}\)</p>
+                    <p>в) \(\cos\left(2x + \frac{\pi}{3}\right) = 1\)</p>
+                    <p>г) \(\cos \frac{x}{2} = -\frac{\sqrt{2}}{2}\)</p>
+                    <p>д) \(\cos 4x = 0\)</p>
+                </div>
+                <div class="task-instruction" style="margin-top:20px;">2. Решите уравнения (используйте формулы приведения):</div>
+                <div class="task-content">
+                    <p>а) \(\cos(\pi + x) = \sin\left(-\frac{\pi}{6}\right)\)</p>
+                    <p>б) \(2\cos\frac{x}{2} + 1 = 0\)</p>
+                    <p>в) \(2\cos\left(\frac{\pi}{4} + x\right) = \sqrt{2}\)</p>
+                    <p>г) \(\cos(\pi + x) = \sin\frac{\pi}{2}\)</p>
+                    <p>д) \(2\cos\frac{x}{4} - \sqrt{3} = 0\)</p>
                 </div>
             </div>
             <div class="step-task" data-step="3">
                 <div class="watermark" id="wm-3">ЗАЩИЩЕНО</div>
-                <div class="task-title">II уровень — Графики</div>
+                <div class="task-title">II уровень (часть 2)</div>
+                <div class="task-instruction">3. Постройте график функции с помощью преобразований:</div>
                 <div class="task-content">
-                    <p><strong>3. Построить график функции:</strong></p>
-                    <p style="font-size: 1.8rem; margin-top: 20px;">\(y = 2\cos(x - \frac{\pi}{3})\)</p>
+                    <p style="font-size: 1.8rem; margin-top: 20px; text-align:center;">\(y = 2\cos(x - \frac{\pi}{3})\)</p>
                 </div>
             </div>
             
@@ -434,7 +453,8 @@
         <div id="variant-2" class="variant-content" data-total-steps="3">
             <div class="step-task active" data-step="1">
                 <div class="watermark" id="wm-2-1">ЗАЩИЩЕНО</div>
-                <div class="task-title">I уровень (на оценку «3»)</div>
+                <div class="task-title">I уровень</div>
+                <div class="task-instruction">Решите простейшие тригонометрические уравнения:</div>
                 <div class="task-content">
                     <p>1. \(\cos x = 1\)</p>
                     <p>2. \(\cos x = \frac{\sqrt{3}}{2}\)</p>
@@ -446,23 +466,30 @@
             </div>
             <div class="step-task" data-step="2">
                 <div class="watermark" id="wm-2-2">ЗАЩИЩЕНО</div>
-                <div class="task-title">II уровень — Уравнения</div>
+                <div class="task-title">II уровень (часть 1)</div>
+                <div class="task-instruction">1. Решите уравнения с аргументом-выражением:</div>
                 <div class="task-content">
-                    <p><strong>1.</strong> а) \(\sin \frac{x}{3} = 0\); &nbsp; б) \(\sin 3x = \frac{\sqrt{2}}{2}\);</p>
-                    <p>в) \(\sin\left(2x - \frac{\pi}{4}\right) = 1\); &nbsp; г) \(\sin \frac{x}{2} = -\frac{1}{2}\);</p>
-                    <p>д) \(\sin 5x = 0\).</p>
-                    <hr style="border:0; border-top:1px dashed #cbd5e1; margin:20px 0;">
-                    <p><strong>2.</strong> а) \(\sin(\pi - x) = \cos\left(-\frac{\pi}{3}\right)\);</p>
-                    <p>б) \(2\sin\frac{x}{2} - \sqrt{2} = 0\); &nbsp; в) \(2\sin\left(\frac{\pi}{3} - x\right) = \sqrt{3}\);</p>
-                    <p>г) \(\sin(\pi + x) = \cos\pi\); &nbsp; д) \(2\sin\frac{x}{4} + 1 = 0\).</p>
+                    <p>а) \(\sin \frac{x}{3} = 0\)</p>
+                    <p>б) \(\sin 3x = \frac{\sqrt{2}}{2}\)</p>
+                    <p>в) \(\sin\left(2x - \frac{\pi}{4}\right) = 1\)</p>
+                    <p>г) \(\sin \frac{x}{2} = -\frac{1}{2}\)</p>
+                    <p>д) \(\sin 5x = 0\)</p>
+                </div>
+                <div class="task-instruction" style="margin-top:20px;">2. Решите уравнения (используйте формулы приведения):</div>
+                <div class="task-content">
+                    <p>а) \(\sin(\pi - x) = \cos\left(-\frac{\pi}{3}\right)\)</p>
+                    <p>б) \(2\sin\frac{x}{2} - \sqrt{2} = 0\)</p>
+                    <p>в) \(2\sin\left(\frac{\pi}{3} - x\right) = \sqrt{3}\)</p>
+                    <p>г) \(\sin(\pi + x) = \cos\pi\)</p>
+                    <p>д) \(2\sin\frac{x}{4} + 1 = 0\)</p>
                 </div>
             </div>
             <div class="step-task" data-step="3">
                 <div class="watermark" id="wm-2-3">ЗАЩИЩЕНО</div>
-                <div class="task-title">II уровень — Графики</div>
+                <div class="task-title">II уровень (часть 2)</div>
+                <div class="task-instruction">3. Постройте график функции с помощью преобразований:</div>
                 <div class="task-content">
-                    <p><strong>3. Построить график функции:</strong></p>
-                    <p style="font-size: 1.8rem; margin-top: 20px;">\(y = -2\sin x\)</p>
+                    <p style="font-size: 1.8rem; margin-top: 20px; text-align:center;">\(y = -2\sin x\)</p>
                 </div>
             </div>
             <div class="nav-buttons">
@@ -476,7 +503,8 @@
         <div id="variant-3" class="variant-content" data-total-steps="3">
             <div class="step-task active" data-step="1">
                 <div class="watermark" id="wm-3-1">ЗАЩИЩЕНО</div>
-                <div class="task-title">I уровень (на оценку «3»)</div>
+                <div class="task-title">I уровень</div>
+                <div class="task-instruction">Решите простейшие тригонометрические уравнения:</div>
                 <div class="task-content">
                     <p>1. \(\sin x = 0\)</p>
                     <p>2. \(\sin x = \frac{\sqrt{3}}{2}\)</p>
@@ -488,23 +516,30 @@
             </div>
             <div class="step-task" data-step="2">
                 <div class="watermark" id="wm-3-2">ЗАЩИЩЕНО</div>
-                <div class="task-title">II уровень — Уравнения</div>
+                <div class="task-title">II уровень (часть 1)</div>
+                <div class="task-instruction">1. Решите уравнения с аргументом-выражением:</div>
                 <div class="task-content">
-                    <p><strong>1.</strong> а) \(\cos \frac{x}{4} = 0\); &nbsp; б) \(\cos 5x = \frac{1}{2}\);</p>
-                    <p>в) \(\cos\left(3x + \frac{\pi}{6}\right) = -1\); &nbsp; г) \(\cos \frac{x}{3} = \frac{\sqrt{3}}{2}\);</p>
-                    <p>д) \(\cos 6x = 0\).</p>
-                    <hr style="border:0; border-top:1px dashed #cbd5e1; margin:20px 0;">
-                    <p><strong>2.</strong> а) \(\cos(2\pi - x) = \sin\left(-\frac{\pi}{3}\right)\);</p>
-                    <p>б) \(2\cos\frac{x}{3} + \sqrt{3} = 0\); &nbsp; в) \(2\cos\left(\frac{\pi}{6} - x\right) = 1\);</p>
-                    <p>г) \(\cos(\pi - x) = \sin\frac{\pi}{6}\); &nbsp; д) \(2\cos\frac{x}{5} - 1 = 0\).</p>
+                    <p>а) \(\cos \frac{x}{4} = 0\)</p>
+                    <p>б) \(\cos 5x = \frac{1}{2}\)</p>
+                    <p>в) \(\cos\left(3x + \frac{\pi}{6}\right) = -1\)</p>
+                    <p>г) \(\cos \frac{x}{3} = \frac{\sqrt{3}}{2}\)</p>
+                    <p>д) \(\cos 6x = 0\)</p>
+                </div>
+                <div class="task-instruction" style="margin-top:20px;">2. Решите уравнения (используйте формулы приведения):</div>
+                <div class="task-content">
+                    <p>а) \(\cos(2\pi - x) = \sin\left(-\frac{\pi}{3}\right)\)</p>
+                    <p>б) \(2\cos\frac{x}{3} + \sqrt{3} = 0\)</p>
+                    <p>в) \(2\cos\left(\frac{\pi}{6} - x\right) = 1\)</p>
+                    <p>г) \(\cos(\pi - x) = \sin\frac{\pi}{6}\)</p>
+                    <p>д) \(2\cos\frac{x}{5} - 1 = 0\)</p>
                 </div>
             </div>
             <div class="step-task" data-step="3">
                 <div class="watermark" id="wm-3-3">ЗАЩИЩЕНО</div>
-                <div class="task-title">II уровень — Графики</div>
+                <div class="task-title">II уровень (часть 2)</div>
+                <div class="task-instruction">3. Постройте график функции с помощью преобразований:</div>
                 <div class="task-content">
-                    <p><strong>3. Построить график функции:</strong></p>
-                    <p style="font-size: 1.8rem; margin-top: 20px;">\(y = \cos(2x) + 1\)</p>
+                    <p style="font-size: 1.8rem; margin-top: 20px; text-align:center;">\(y = \cos(2x) + 1\)</p>
                 </div>
             </div>
             <div class="nav-buttons">
@@ -528,11 +563,11 @@
 </div>
 
 <!-- Оверлей "Фокус потерян" -->
-<div class="time-over-overlay" id="blurOverlay" onclick="unblurExam()" style="cursor: pointer;">
-    <div class="time-over-card" style="border-top-color: #f59e0b;">
-        <div class="time-over-icon">👀</div>
-        <div class="time-over-title" style="color: #f59e0b;">Внимание!</div>
-        <div class="time-over-subtitle">Вы свернули приложение или переключились на другое окно.<br><br><strong>Нажмите сюда, чтобы вернуться к работе.</strong></div>
+<div class="time-over-overlay" id="focusLostOverlay">
+    <div class="time-over-card">
+        <div class="time-over-icon">🚫</div>
+        <div class="time-over-title">Работа прервана</div>
+        <div class="time-over-subtitle">Зафиксировано переключение на другое приложение<br>или выход из браузера.<br>Работа завершена автоматически.</div>
     </div>
 </div>
 
@@ -662,15 +697,6 @@
         _runWhenReady(showClosedScreen);
     }
 
-    function updateWatermarks() {
-        const now = new Date();
-        const timeStr = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-        const dateStr = now.toLocaleDateString('ru-RU');
-        document.querySelectorAll('.watermark').forEach(el => {
-            el.textContent = `ЗАЩИЩЕНО ${dateStr} ${timeStr}`;
-        });
-    }
-
     function startTimer() {
         if (isRunning || examFinished) return;
         isRunning = true;
@@ -687,9 +713,6 @@
         const timerEl = document.getElementById('timer');
         timerEl.textContent = formatTime(timeLeft);
         persistState();
-        
-        updateWatermarks();
-        setInterval(updateWatermarks, 60000); // Обновляем время на водяных знаках каждую минуту
 
         timerInterval = setInterval(() => {
             timeLeft--;
@@ -723,9 +746,10 @@
         clearExamState();
 
         document.body.classList.add('blurred');
-        document.getElementById('blurOverlay').classList.remove('show');
         
-        const overlay = document.getElementById('timeOverOverlay');
+        const overlay = reason === 'focus' 
+            ? document.getElementById('focusLostOverlay') 
+            : document.getElementById('timeOverOverlay');
         overlay.classList.add('show');
         overlay.style.pointerEvents = 'auto';
 
@@ -750,7 +774,6 @@
         persistState();
     }
 
-    // === ЛОГИКА ПОШАГОВОГО ВЫПОЛНЕНИЯ (СЛАЙДЕР) ===
     function resetStepsForVariant(variantId) {
         const container = document.getElementById('variant-' + variantId);
         if (!container) return;
@@ -823,7 +846,7 @@
     // Блокируем контекстное меню
     document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
 
-    // === АНТИСПИСЫВАНИЕ: Потеря фокуса ===
+    // === СТРОГАЯ ЗАЩИТА (Завершение при уходе со страницы) ===
     (function () {
         let focusLost = false;
 
@@ -832,29 +855,14 @@
             if (focusLost) return;
             focusLost = true;
             
-            // Вместо завершения — показываем шторку
-            document.body.classList.add('blurred');
-            document.getElementById('blurOverlay').classList.add('show');
-            
-            // Возвращаем фокус
-            focusLost = false;
+            endExam('focus');
         }
 
-        // Триггер при сворачивании приложения или переключении вкладки
         window.addEventListener('blur', handleFocusLoss);
         document.addEventListener('visibilitychange', function () {
             if (document.hidden) handleFocusLoss();
         });
-        
-        // Убираем завершение при простом уходе мыши за край экрана
-        // document.addEventListener('mouseleave', ...); 
     })();
-
-    window.unblurExam = function() {
-        if (!isRunning || examFinished) return;
-        document.body.classList.remove('blurred');
-        document.getElementById('blurOverlay').classList.remove('show');
-    };
 
     // ===== ВОССТАНОВЛЕНИЕ ПОСЛЕ ОБНОВЛЕНИЯ =====
     (function restoreExamState() {
@@ -917,9 +925,6 @@
                 const timerEl = document.getElementById('timer');
                 timerEl.textContent = formatTime(timeLeft);
                 if (timeLeft <= 5 * 60) timerEl.classList.add('danger');
-
-                updateWatermarks();
-                setInterval(updateWatermarks, 60000);
 
                 timerInterval = setInterval(() => {
                     timeLeft--;
